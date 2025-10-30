@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recomendador de Videojuegos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>🎮 Recomendador de Videojuegos</h1>
+
+  <section class="buscar">
+    <h2>Buscar por característica</h2>
+    <input type="text" id="featureInput" placeholder="Ejemplo: multijugador, granja, acción...">
+    <button onclick="buscarJuego()">Buscar</button>
+    <div id="resultado"></div>
+  </section>
+
+  <section class="formulario">
+    <h2>Agregar nuevo juego</h2>
+    <input type="text" id="name" placeholder="Nombre del juego">
+    <input type="text" id="features" placeholder="Características (separadas por ;)">
+    <input type="text" id="genre" placeholder="Género">
+    <input type="number" id="year" placeholder="Año">
+    <button onclick="agregarJuego()">Agregar</button>
+  </section>
+
+  <section class="lista">
+    <h2>Lista de Juegos</h2>
+    <button onclick="cargarJuegos()">Cargar Lista</button>
+    <table id="tablaJuegos" border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Características</th>
+          <th>Género</th>
+          <th>Año</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script>
+    const API_URL = "http://localhost/videogames/api/games.php"; // cambia según tu ruta
+
+    // 🔍 Buscar juegos por característica
+    async function buscarJuego() {
+      const feature = document.getElementById("featureInput").value;
+      const res = await fetch(`${API_URL}?feature=${feature}`);
+      const data = await res.json();
+      const resultado = document.getElementById("resultado");
+
+      if (data.length > 0) {
+        resultado.innerHTML = "<h3>Resultados:</h3>" +
+          data.map(j => `<p>${j.name} (${j.genre}, ${j.year})</p>`).join("");
+      } else {
+        resultado.innerHTML = "<p>No se encontraron juegos con esa característica.</p>";
+      }
+    }
+
+    // 📋 Cargar lista completa
+    async function cargarJuegos() {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      const tbody = document.querySelector("#tablaJuegos tbody");
+      tbody.innerHTML = "";
+
+      data.forEach(juego => {
+        const fila = `
+          <tr>
+            <td>${juego.id}</td>
+            <td contenteditable="true">${juego.name}</td>
+            <td contenteditable="true">${juego.features}</td>
+            <td contenteditable="true">${juego.genre}</td>
+            <td contenteditable="true">${juego.year}</td>
+            <td>
+              <button onclick="actualizarJuego(${juego.id}, this)">Actualizar</button>
+              <button onclick="eliminarJuego(${juego.id})">Eliminar</button>
+            </td>
+          </tr>
+        `;
+        tbody.innerHTML += fila;
+      });
+    }
+
+    // ➕ Agregar juego (POST)
+    async function agregarJuego() {
+      const nuevo = {
+        name: document.getElementById("name").value,
+        features: document.getElementById("features").value,
+        genre: document.getElementById("genre").value,
+        year: document.getElementById("year").value
+      };
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nuevo)
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      cargarJuegos();
+    }
+
+    // ✏️ Actualizar juego (PUT)
+    async function actualizarJuego(id, btn) {
+      const fila = btn.closest("tr");
+      const actualizado = {
+        name: fila.children[1].innerText,
+        features: fila.children[2].innerText,
+        genre: fila.children[3].innerText,
+        year: fila.children[4].innerText
+      };
+
+      const res = await fetch(`${API_URL}?id=${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(actualizado)
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    }
+
+    // ❌ Eliminar juego (DELETE)
+    async function eliminarJuego(id) {
+      if (confirm("¿Seguro que deseas eliminar este juego?")) {
+        const res = await fetch(`${API_URL}?id=${id}`, { method: "DELETE" });
+        const data = await res.json();
+        alert(data.message);
+        cargarJuegos();
+      }
+    }
+  </script>
+</body>
+</html>
